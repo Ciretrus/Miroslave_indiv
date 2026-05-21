@@ -1,0 +1,71 @@
+-- 1. Группы товаров (канцтоваров)
+CREATE TABLE goods_groups (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(150) NOT NULL UNIQUE
+);
+
+-- 2. Справочник товаров
+CREATE TABLE goods (
+    id SERIAL PRIMARY KEY,
+    group_id INT NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    CONSTRAINT fk_goods_group FOREIGN KEY (group_id) 
+        REFERENCES goods_groups(id) ON DELETE CASCADE
+);
+
+-- 3. Справочник поставщиков
+CREATE TABLE suppliers (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL UNIQUE
+);
+
+-- 4. Приходные накладные (шапка документа)
+CREATE TABLE receipt_notes (
+    id SERIAL PRIMARY KEY,
+    supplier_id INT NOT NULL,
+    note_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    CONSTRAINT fk_receipt_supplier FOREIGN KEY (supplier_id) 
+        REFERENCES suppliers(id) ON DELETE RESTRICT
+);
+
+-- 5. Содержимое приходных накладных (табличная часть)
+CREATE TABLE receipt_items (
+    id SERIAL PRIMARY KEY,
+    note_id INT NOT NULL,
+    good_id INT NOT NULL,
+    quantity INT NOT NULL CHECK (quantity > 0),
+    price NUMERIC(12, 2) NOT NULL CHECK (price >= 0),
+    CONSTRAINT fk_receipt_item_note FOREIGN KEY (note_id) 
+        REFERENCES receipt_notes(id) ON DELETE CASCADE,
+    CONSTRAINT fk_receipt_item_good FOREIGN KEY (good_id) 
+        REFERENCES goods(id) ON DELETE RESTRICT
+);
+
+-- 6. Расходные накладные (шапка документа)
+CREATE TABLE expense_notes (
+    id SERIAL PRIMARY KEY,
+    note_date DATE NOT NULL DEFAULT CURRENT_DATE
+);
+
+-- 7. Содержимое расходных накладных (табличная часть)
+CREATE TABLE expense_items (
+    id SERIAL PRIMARY KEY,
+    note_id INT NOT NULL,
+    good_id INT NOT NULL,
+    quantity INT NOT NULL CHECK (quantity > 0),
+    price NUMERIC(12, 2) NOT NULL CHECK (price >= 0),
+    CONSTRAINT fk_expense_item_note FOREIGN KEY (note_id) 
+        REFERENCES expense_notes(id) ON DELETE CASCADE,
+    CONSTRAINT fk_expense_item_good FOREIGN KEY (good_id) 
+        REFERENCES goods(id) ON DELETE RESTRICT
+);
+
+-- 8. Платежи поставщикам (реализует оплату одной накладной несколькими платежами)
+CREATE TABLE payments (
+    id SERIAL PRIMARY KEY,
+    receipt_note_id INT NOT NULL,
+    payment_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
+    CONSTRAINT fk_payment_note FOREIGN KEY (receipt_note_id) 
+        REFERENCES receipt_notes(id) ON DELETE CASCADE
+);
